@@ -1,0 +1,1735 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数据分析师学习监督系统</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+/* ====== CSS Variables & Reset ====== */
+:root {
+  --bg: #0f172a; --bg2: #1e293b; --bg3: #334155;
+  --text: #e2e8f0; --text2: #94a3b8; --text3: #64748b;
+  --accent: #22d3ee; --gold: #f59e0b; --green: #10b981; --red: #ef4444;
+  --orange: #f97316; --purple: #a855f7; --pink: #ec4899;
+  --lvl1: #94a3b8; --lvl10: #22d3ee; --lvl20: #10b981; --lvl30: #f59e0b; --lvl40: #a855f7; --lvl50: #ec4899;
+  --radius: 12px; --shadow: 0 4px 24px rgba(0,0,0,0.3);
+  --transition: 0.25s cubic-bezier(0.4,0,0.2,1);
+}
+.light { --bg: #f1f5f9; --bg2: #ffffff; --bg3: #e2e8f0; --text: #0f172a; --text2: #475569; --text3: #94a3b8; --shadow: 0 4px 24px rgba(0,0,0,0.08); }
+
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; background:var(--bg); color:var(--text); min-height:100vh; transition: background var(--transition), color var(--transition); }
+::-webkit-scrollbar { width:6px; } ::-webkit-scrollbar-track { background:var(--bg); } ::-webkit-scrollbar-thumb { background:var(--bg3); border-radius:3px; }
+
+/* ====== Layout ====== */
+.app { display:flex; height:100vh; }
+.sidebar { width:240px; background:var(--bg2); border-right:1px solid var(--bg3); display:flex; flex-direction:column; padding:20px 0; flex-shrink:0; transition: background var(--transition); }
+.sidebar-logo { padding:0 20px 20px; font-size:18px; font-weight:700; color:var(--accent); border-bottom:1px solid var(--bg3); margin-bottom:12px; display:flex; align-items:center; gap:8px; }
+.sidebar-logo span { font-size:24px; }
+.nav-item { padding:12px 20px; cursor:pointer; display:flex; align-items:center; gap:10px; color:var(--text2); transition:all var(--transition); border-left:3px solid transparent; font-size:14px; user-select:none; }
+.nav-item:hover { color:var(--text); background:rgba(34,211,238,0.05); }
+.nav-item.active { color:var(--accent); border-left-color:var(--accent); background:rgba(34,211,238,0.1); }
+.nav-icon { font-size:18px; width:24px; text-align:center; }
+.nav-badge { margin-left:auto; background:var(--red); color:#fff; font-size:11px; padding:2px 6px; border-radius:10px; min-width:20px; text-align:center; }
+.sidebar-footer { margin-top:auto; padding:12px 20px; border-top:1px solid var(--bg3); }
+.theme-toggle { display:flex; align-items:center; gap:8px; cursor:pointer; color:var(--text2); font-size:13px; }
+.main { flex:1; overflow-y:auto; padding:24px; }
+
+/* ====== Top Bar ====== */
+.topbar { display:flex; align-items:center; justify-content:space-between; margin-bottom:24px; flex-wrap:wrap; gap:12px; }
+.streak-flame { display:flex; align-items:center; gap:6px; font-size:20px; font-weight:700; }
+.streak-flame .fire { font-size:28px; animation: flicker 0.5s ease-in-out infinite alternate; }
+@keyframes flicker { from { transform:scale(1); } to { transform:scale(1.15); } }
+.level-badge { display:flex; align-items:center; gap:8px; background:var(--bg2); padding:8px 16px; border-radius:20px; border:2px solid var(--accent); box-shadow:0 0 16px rgba(34,211,238,0.15); }
+.level-avatar { width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:14px; color:#fff; background:var(--accent); }
+.xp-bar-wrap { width:120px; height:6px; background:var(--bg3); border-radius:3px; overflow:hidden; }
+.xp-bar-fill { height:100%; background:linear-gradient(90deg, var(--accent), var(--gold)); border-radius:3px; transition:width 0.6s ease; }
+.heat-indicator { width:12px; height:12px; border-radius:50%; background:var(--bg3); transition:all 0.5s; }
+
+/* ====== Cards ====== */
+.card { background:var(--bg2); border-radius:var(--radius); padding:20px; box-shadow:var(--shadow); margin-bottom:20px; transition: background var(--transition); }
+.card-header { font-size:16px; font-weight:600; margin-bottom:16px; display:flex; align-items:center; gap:8px; }
+.card-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:20px; margin-bottom:20px; }
+.stat-card { background:var(--bg2); border-radius:var(--radius); padding:20px; box-shadow:var(--shadow); text-align:center; transition: background var(--transition); }
+.stat-value { font-size:36px; font-weight:700; background:linear-gradient(135deg, var(--accent), var(--gold)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+.stat-label { font-size:13px; color:var(--text2); margin-top:4px; }
+
+/* ====== Buttons ====== */
+.btn { padding:10px 20px; border:none; border-radius:8px; cursor:pointer; font-size:14px; font-weight:600; transition:all var(--transition); display:inline-flex; align-items:center; gap:6px; }
+.btn-primary { background:var(--accent); color:#0f172a; }
+.btn-primary:hover { transform:translateY(-1px); box-shadow:0 4px 12px rgba(34,211,238,0.3); }
+.btn-gold { background:var(--gold); color:#0f172a; }
+.btn-gold:hover { transform:translateY(-1px); box-shadow:0 4px 12px rgba(245,158,11,0.3); }
+.btn-outline { background:transparent; border:1px solid var(--bg3); color:var(--text); }
+.btn-outline:hover { border-color:var(--accent); color:var(--accent); }
+.btn-sm { padding:6px 12px; font-size:12px; border-radius:6px; }
+.btn-danger { background:var(--red); color:#fff; }
+.btn-icon { width:36px; height:36px; padding:0; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:18px; }
+.big-action-btn { display:block; width:100%; padding:24px; font-size:20px; background:linear-gradient(135deg, var(--accent), #0ea5e9); color:#0f172a; border:none; border-radius:16px; cursor:pointer; font-weight:700; transition:all var(--transition); text-align:center; }
+.big-action-btn:hover { transform:scale(1.02); box-shadow:0 8px 32px rgba(34,211,238,0.3); }
+
+/* ====== Task List ====== */
+.week-group { margin-bottom:16px; }
+.week-header { font-size:14px; font-weight:600; padding:10px 14px; background:var(--bg3); border-radius:8px; cursor:pointer; display:flex; align-items:center; gap:8px; user-select:none; transition: background var(--transition); }
+.week-header:hover { background:var(--accent); color:#0f172a; }
+.week-progress { margin-left:auto; font-size:12px; color:var(--text2); }
+.task-list { padding:8px 0 8px 20px; }
+.task-item { display:flex; align-items:center; gap:10px; padding:8px 12px; border-radius:6px; cursor:pointer; transition:all var(--transition); }
+.task-item:hover { background:rgba(34,211,238,0.05); }
+.task-item.done .task-text { text-decoration:line-through; color:var(--text3); }
+.task-checkbox { width:20px; height:20px; border:2px solid var(--bg3); border-radius:50%; display:flex; align-items:center; justify-content:center; flex-shrink:0; transition:all var(--transition); }
+.task-item.done .task-checkbox { background:var(--green); border-color:var(--green); }
+.task-checkbox::after { content:'✓'; color:#fff; font-size:12px; font-weight:700; opacity:0; }
+.task-item.done .task-checkbox::after { opacity:1; }
+.task-text { flex:1; font-size:13px; }
+.task-tag { font-size:10px; padding:2px 8px; border-radius:10px; font-weight:600; }
+.tag-sql { background:rgba(34,211,238,0.15); color:var(--accent); }
+.tag-tableau { background:rgba(16,185,129,0.15); color:var(--green); }
+.tag-python { background:rgba(168,85,247,0.15); color:var(--purple); }
+.tag-stat { background:rgba(245,158,11,0.15); color:var(--gold); }
+.tag-git { background:rgba(239,68,68,0.15); color:var(--red); }
+.tag-project { background:rgba(236,72,153,0.15); color:var(--pink); }
+
+/* ====== Pomodoro ====== */
+.pomo-container { text-align:center; }
+.pomo-timer { font-size:80px; font-weight:200; letter-spacing:-2px; font-variant-numeric:tabular-nums; margin:20px 0; }
+.pomo-timer.running { color:var(--red); }
+.pomo-timer.break { color:var(--green); }
+.pomo-status { font-size:14px; color:var(--text2); margin-bottom:16px; }
+.pomo-controls { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
+.pomo-count { display:flex; gap:8px; justify-content:center; margin-top:16px; flex-wrap:wrap; }
+.pomo-dot { width:12px; height:12px; border-radius:50%; background:var(--bg3); transition:all var(--transition); }
+.pomo-dot.done { background:var(--red); box-shadow:0 0 8px rgba(239,68,68,0.4); }
+
+/* ====== Mode Switch ====== */
+.mode-switch { display:flex; gap:8px; margin-bottom:16px; }
+.mode-btn { flex:1; padding:12px; border:2px solid var(--bg3); border-radius:10px; background:transparent; cursor:pointer; text-align:center; transition:all var(--transition); color:var(--text2); font-size:13px; }
+.mode-btn:hover { border-color:var(--accent); }
+.mode-btn.active { border-color:var(--accent); background:rgba(34,211,238,0.1); color:var(--accent); }
+.mode-btn .mode-icon { font-size:24px; display:block; margin-bottom:4px; }
+.mode-btn .mode-label { font-weight:600; }
+.mode-btn .mode-desc { font-size:11px; color:var(--text3); margin-top:2px; }
+
+/* ====== Achievements ====== */
+.achieve-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(140px,1fr)); gap:12px; }
+.achieve-card { background:var(--bg); border-radius:10px; padding:16px; text-align:center; transition:all var(--transition); border:1px solid var(--bg3); }
+.achieve-card.unlocked { border-color:var(--gold); box-shadow:0 0 12px rgba(245,158,11,0.1); }
+.achieve-card.locked { opacity:0.4; filter:grayscale(1); }
+.achieve-icon { font-size:36px; margin-bottom:8px; }
+.achieve-name { font-size:12px; font-weight:600; }
+.achieve-date { font-size:10px; color:var(--text3); margin-top:4px; }
+
+/* ====== Heatmap ====== */
+.heatmap { display:flex; gap:4px; flex-wrap:wrap; margin:16px 0; }
+.heatmap-cell { width:14px; height:14px; border-radius:2px; background:var(--bg3); transition:all var(--transition); }
+.heatmap-cell.l1 { background:#0e4429; } .heatmap-cell.l2 { background:#006d32; } .heatmap-cell.l3 { background:#26a641; } .heatmap-cell.l4 { background:#39d353; }
+
+/* ====== Modal ====== */
+.modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.7); display:flex; align-items:center; justify-content:center; z-index:1000; animation:fadeIn 0.2s; }
+@keyframes fadeIn { from {opacity:0;} to {opacity:1;} }
+.modal { background:var(--bg2); border-radius:16px; padding:32px; max-width:500px; width:90%; box-shadow:0 20px 60px rgba(0,0,0,0.5); text-align:center; animation:popIn 0.3s cubic-bezier(0.175,0.885,0.32,1.275); }
+@keyframes popIn { from {transform:scale(0.8); opacity:0;} to {transform:scale(1); opacity:1;} }
+.modal-title { font-size:24px; font-weight:700; margin-bottom:12px; }
+.modal-subtitle { color:var(--text2); margin-bottom:24px; }
+
+/* ====== Level-up animation ====== */
+.level-up { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; z-index:2000; pointer-events:none; animation:lvlPop 2s ease-out forwards; }
+@keyframes lvlPop { 0%{transform:scale(0.3);opacity:0;} 20%{transform:scale(1.2);opacity:1;} 100%{transform:scale(1);opacity:0;} }
+.level-up-content { text-align:center; }
+.level-up-title { font-size:72px; font-weight:900; background:linear-gradient(135deg, var(--gold), var(--accent), var(--purple)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; text-shadow:none; }
+
+/* ====== Notification ====== */
+.toast { position:fixed; top:20px; right:20px; background:var(--bg2); border:1px solid var(--accent); border-radius:12px; padding:16px 20px; z-index:1500; box-shadow:0 8px 32px rgba(0,0,0,0.4); animation:slideIn 0.3s ease-out; max-width:360px; }
+@keyframes slideIn { from {transform:translateX(120%);opacity:0;} to {transform:translateX(0);opacity:1;} }
+.toast-title { font-weight:600; margin-bottom:4px; }
+.toast-body { font-size:13px; color:var(--text2); }
+
+/* ====== Particles Canvas ====== */
+#particles { position:fixed; inset:0; pointer-events:none; z-index:1900; }
+
+/* ====== Ice Warning ====== */
+.ice-warning { position:fixed; bottom:20px; left:260px; font-size:32px; opacity:0.7; animation:iceFloat 3s ease-in-out infinite; pointer-events:none; z-index:100; }
+@keyframes iceFloat { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-10px);} }
+
+/* ====== Journal ====== */
+.journal-entry { background:var(--bg); border-radius:10px; padding:16px; margin-bottom:12px; border:1px solid var(--bg3); }
+.journal-date { font-size:12px; color:var(--text3); margin-bottom:8px; }
+.journal-content { font-size:14px; line-height:1.7; }
+.journal-tags { display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; }
+.journal-tag { font-size:10px; padding:2px 8px; border-radius:10px; background:rgba(34,211,238,0.1); color:var(--accent); }
+#journalInput { width:100%; min-height:120px; background:var(--bg); border:1px solid var(--bg3); border-radius:10px; padding:12px; color:var(--text); font-size:14px; resize:vertical; font-family:inherit; }
+#journalInput:focus { outline:none; border-color:var(--accent); }
+
+/* ====== Responsive ====== */
+@media (max-width:768px) {
+  .sidebar { width:60px; padding:12px 0; }
+  .sidebar-logo span:last-child, .nav-item span:not(.nav-icon), .sidebar-footer span, .nav-badge { display:none; }
+  .sidebar-logo { justify-content:center; padding:0 0 12px; }
+  .nav-item { justify-content:center; padding:12px; }
+  .main { padding:16px; }
+  .card-grid { grid-template-columns:1fr; }
+  .pomo-timer { font-size:48px; }
+  .topbar { flex-direction:column; align-items:flex-start; }
+  .ice-warning { left:80px; }
+}
+
+/* ====== Tabs ====== */
+.tabs { display:flex; gap:4px; margin-bottom:16px; background:var(--bg); border-radius:10px; padding:4px; }
+.tab { flex:1; padding:8px 16px; border:none; background:transparent; color:var(--text2); cursor:pointer; border-radius:8px; font-size:13px; font-weight:500; transition:all var(--transition); text-align:center; }
+.tab.active { background:var(--accent); color:#0f172a; }
+
+/* ====== Forms ====== */
+input, select, textarea { font-family:inherit; }
+.catchup-result { margin-top:12px; padding:12px; background:rgba(245,158,11,0.1); border-radius:8px; border:1px solid var(--gold); font-size:14px; }
+.alert { padding:12px 16px; border-radius:8px; margin:12px 0; font-size:13px; }
+.alert-warn { background:rgba(245,158,11,0.1); border:1px solid var(--gold); color:var(--gold); }
+.alert-danger { background:rgba(239,68,68,0.1); border:1px solid var(--red); color:var(--red); }
+.alert-info { background:rgba(34,211,238,0.1); border:1px solid var(--accent); color:var(--accent); }
+@keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.4;} }
+code { background:var(--bg); padding:2px 6px; border-radius:4px; font-size:11px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Sidebar -->
+  <nav class="sidebar">
+    <div class="sidebar-logo"><span>📊</span><span>学习监督</span></div>
+    <div class="nav-item active" data-page="dashboard"><span class="nav-icon">🏠</span><span>仪表板</span></div>
+    <div class="nav-item" data-page="tasks"><span class="nav-icon">📋</span><span>任务管理</span><span class="nav-badge" id="pendingBadge">0</span></div>
+    <div class="nav-item" data-page="pomodoro"><span class="nav-icon">🍅</span><span>番茄钟</span></div>
+    <div class="nav-item" data-page="journal"><span class="nav-icon">📝</span><span>学习日志</span></div>
+    <div class="nav-item" data-page="progress"><span class="nav-icon">📈</span><span>进度可视化</span></div>
+    <div class="nav-item" data-page="achievements"><span class="nav-icon">🏆</span><span>成就徽章</span></div>
+    <div class="nav-item" data-page="conflict"><span class="nav-icon">🛡️</span><span>时间冲突</span></div>
+    <div class="sidebar-footer">
+      <div id="syncStatus" style="font-size:11px;margin-bottom:6px;display:flex;align-items:center;gap:4px">
+        <span style="width:8px;height:8px;border-radius:50%;background:var(--text3);display:inline-block"></span>
+        <span style="color:var(--text3)">检测中...</span>
+      </div>
+      <div class="theme-toggle" onclick="toggleTheme()">🌓 <span>切换主题</span></div>
+    </div>
+  </nav>
+
+  <!-- Main Content -->
+  <main class="main" id="mainContent"></main>
+</div>
+
+<!-- Particles Canvas -->
+<canvas id="particles"></canvas>
+
+<!-- Toast Container -->
+<div id="toastContainer"></div>
+
+<script>
+// ============================================================
+// ============================================================
+// DATA LAYER (localStorage primary, MySQL optional sync)
+// ============================================================
+const API_BASE = 'http://127.0.0.1:5000';
+let apiAvailable = false;
+
+const DEFAULT_DATA = {
+  xp: 0, level: 1, streak: 0, lastStudyDate: null, totalPomodoros: 0, totalHours: 0,
+  currentMode: 'full',
+  tasks: {},
+  journal: [],
+  pomoLog: [],
+  dailyLog: {},
+  achievements: {},
+  theme: 'dark', streakHistory: [],
+  weekConflictTags: {},
+  currentWeek: 1,
+};
+
+// Synchronous load from localStorage (always works)
+function loadDataSync() {
+  try {
+    const raw = localStorage.getItem('learningTracker');
+    return raw ? { ...DEFAULT_DATA, ...JSON.parse(raw) } : { ...DEFAULT_DATA };
+  } catch(e) { return { ...DEFAULT_DATA }; }
+}
+
+function saveData(data) {
+  localStorage.setItem('learningTracker', JSON.stringify(data));
+  // Async sync to server in background (fire and forget)
+  if (apiAvailable) bgSyncToServer(data);
+}
+
+let syncTimer = null;
+function bgSyncToServer(data) {
+  if (syncTimer) clearTimeout(syncTimer);
+  syncTimer = setTimeout(function() {
+    fetch(API_BASE + '/api/data', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+      signal: AbortSignal.timeout ? AbortSignal.timeout(5000) : null,
+    }).then(function(r) {
+      if (r.ok) updateSyncIndicator();
+    }).catch(function(){});
+  }, 2000);
+}
+
+// Check API in background
+function checkApiConnection() {
+  fetch(API_BASE + '/api/health', { signal: AbortSignal.timeout ? AbortSignal.timeout(3000) : null })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      apiAvailable = data.database === 'connected';
+      updateSyncIndicator();
+    })
+    .catch(function() {
+      apiAvailable = false;
+      updateSyncIndicator();
+    });
+}
+
+function updateSyncIndicator() {
+  var el = document.getElementById('syncStatus');
+  if (!el) return;
+  if (apiAvailable) {
+    el.innerHTML = '<span style="width:8px;height:8px;border-radius:50%;background:var(--green);display:inline-block;animation:pulse 2s infinite"></span> <span style="color:var(--green)">MySQL ready</span>';
+  } else {
+    el.innerHTML = '<span style="width:8px;height:8px;border-radius:50%;background:var(--gold);display:inline-block"></span> <span style="color:var(--gold)" title="localStorage">Local mode</span>';
+  }
+}
+
+// Sync from server (called from button or on reconnect)
+function syncFromServer() {
+  if (!apiAvailable) {
+    toast('Server not connected', 'Start server.py first', 3000);
+    return;
+  }
+  fetch(API_BASE + '/api/data')
+    .then(function(r) { return r.json(); })
+    .then(function(serverData) {
+      var merged = { ...DEFAULT_DATA, ...serverData };
+      localStorage.setItem('learningTracker', JSON.stringify(merged));
+      Object.assign(DATA, merged);
+      renderCurrentPage();
+      toast('Synced', 'Data loaded from MySQL', 2000);
+    })
+    .catch(function(e) {
+      toast('Sync failed', e.message, 3000);
+    });
+}
+
+function forceSync() {
+  if (!apiAvailable) {
+    checkApiConnection();
+    setTimeout(function() {
+      if (apiAvailable) {
+        bgSyncToServer(DATA);
+        toast('Syncing', 'Data saving to MySQL', 2000);
+      } else {
+        toast('Server not reachable', 'Start server.py first', 3000);
+      }
+    }, 1500);
+  } else {
+    bgSyncToServer(DATA);
+    toast('Syncing', 'Data saving to MySQL', 2000);
+  }
+}
+
+// Initialize DATA synchronously - always works
+let DATA = loadDataSync();
+
+// ============================================================
+// STUDY PLAN - 14 week structured plan
+// ============================================================
+const STUDY_PLAN = {
+  1: { title:'SQL基础 + Git入门', type:'core', tasks:[
+    {id:'w1d1', day:'Day 1-2', text:'SELECT、WHERE、ORDER BY、LIMIT', tag:'sql', qty:'LC Easy x10'},
+    {id:'w1d2', day:'Day 3-4', text:'JOIN（INNER/LEFT/RIGHT/FULL）、UNION', tag:'sql', qty:'LC Easy x10'},
+    {id:'w1d3', day:'Day 5-6', text:'GROUP BY、HAVING、聚合函数', tag:'sql', qty:'LC Medium x5'},
+    {id:'w1d4', day:'Day 7', text:'子查询、窗口函数初探', tag:'sql', qty:'综合练习 x5'},
+    {id:'w1d5', day:'每日', text:'Git：仓库创建-commit-push', tag:'git', qty:'1次提交'},
+    {id:'w1d6', day:'每日', text:'费曼复习：5分钟口头复述', tag:'stat', qty:'--'},
+    {id:'w1d7', day:'周日', text:'弹性日：补漏或休息', tag:'stat', qty:'--'},
+  ]},
+  2: { title:'SQL进阶 + Excel', type:'core', tasks:[
+    {id:'w2d1', day:'Day 1-2', text:'窗口函数深入（LEAD/LAG/PARTITION BY）', tag:'sql', qty:'LC Medium x5'},
+    {id:'w2d2', day:'Day 3', text:'Excel：数据清洗（分列/去重/条件格式）', tag:'sql', qty:'找CSV练习'},
+    {id:'w2d3', day:'Day 4', text:'Excel：VLOOKUP/XLOOKUP/IF/SUMIFS', tag:'sql', qty:'函数组合练习'},
+    {id:'w2d4', day:'Day 5', text:'Excel：数据透视表+切片器+计算字段', tag:'sql', qty:'制作分析表'},
+    {id:'w2d5', day:'Day 6', text:'Excel：图表制作（柱状图/折线图）', tag:'sql', qty:'根据透视表做图'},
+    {id:'w2d6', day:'每日', text:'Git每日学习笔记提交', tag:'git', qty:'每日commit'},
+    {id:'w2d7', day:'周日', text:'弹性日：补漏或休息', tag:'stat', qty:'--'},
+  ]},
+  3: { title:'Tableau入门（上）', type:'core', tasks:[
+    {id:'w3d1', day:'Day 1-3', text:'Tableau界面+连接数据+基础图表', tag:'tableau', qty:'每类1个'},
+    {id:'w3d2', day:'Day 4-6', text:'计算字段/参数/筛选器联动', tag:'tableau', qty:'3个交互筛选'},
+    {id:'w3d3', day:'Day 7-10', text:'仪表板布局+Action+Story', tag:'tableau', qty:'临摹作品'},
+    {id:'w3d4', day:'Day 11-13', text:'第一个仪表板项目', tag:'tableau', qty:'3+页面'},
+    {id:'w3d5', day:'每日', text:'SQL刷题保持手感', tag:'sql', qty:'每日3题'},
+    {id:'w3d6', day:'每日', text:'行业报告阅读+费曼复习', tag:'stat', qty:'--'},
+    {id:'w3d7', day:'周日', text:'弹性日：补漏或收尾', tag:'stat', qty:'--'},
+  ]},
+  4: { title:'Tableau入门（下）', type:'core', tasks:[
+    {id:'w4d1', day:'Day 1-3', text:'高级图表：地图/双轴/散点矩阵', tag:'tableau', qty:'各1个'},
+    {id:'w4d2', day:'Day 4-6', text:'LOD表达式+FIXED/INCLUDE', tag:'tableau', qty:'3个场景'},
+    {id:'w4d3', day:'Day 7-10', text:'仪表板美化+交互完善', tag:'tableau', qty:'最终版'},
+    {id:'w4d4', day:'Day 11-13', text:'仪表板故事线+发布Tableau Public', tag:'tableau', qty:'Public链接'},
+    {id:'w4d5', day:'每日', text:'SQL刷题保持手感', tag:'sql', qty:'每日3题'},
+    {id:'w4d6', day:'每日', text:'行业报告阅读+费曼复习', tag:'stat', qty:'--'},
+    {id:'w4d7', day:'周日', text:'弹性日', tag:'stat', qty:'--'},
+  ]},
+  5: { title:'统计学基础', type:'core', tasks:[
+    {id:'w5d1', day:'Day 1-2', text:'描述统计：均值/方差/四分位数/异常值', tag:'stat', qty:'Excel计算'},
+    {id:'w5d2', day:'Day 3-4', text:'概率基础：条件概率/贝叶斯/正态分布', tag:'stat', qty:'计算练习'},
+    {id:'w5d3', day:'Day 5-6', text:'相关性与因果性/辛普森悖论', tag:'stat', qty:'公开数据'},
+    {id:'w5d4', day:'Day 7', text:'综合练习：统计思维重做Excel报告', tag:'stat', qty:'完整报告'},
+    {id:'w5d5', day:'每日', text:'SQL刷题保持手感', tag:'sql', qty:'每日3题'},
+    {id:'w5d6', day:'每日', text:'Python入门(30min/d)：变量/列表/字典', tag:'python', qty:'20行代码'},
+    {id:'w5d7', day:'周日', text:'弹性日', tag:'stat', qty:'--'},
+  ]},
+  6: { title:'统计学进阶+Python入门', type:'core', tasks:[
+    {id:'w6d1', day:'Day 1-2', text:'假设检验：零假设/p值/显著性', tag:'stat', qty:'手动t检验'},
+    {id:'w6d2', day:'Day 3-4', text:'AB测试：实验设计/样本量/置信区间', tag:'stat', qty:'设计AB方案'},
+    {id:'w6d3', day:'Day 5-6', text:'Python：文件读写/函数/模块', tag:'python', qty:'CSV统计'},
+    {id:'w6d4', day:'Day 7', text:'综合练习：假设驱动分析', tag:'stat', qty:'假设-检验-结论'},
+    {id:'w6d5', day:'每日', text:'SQL刷题保持手感', tag:'sql', qty:'LC Medium x2'},
+    {id:'w6d6', day:'每日', text:'行业报告阅读(30min)', tag:'stat', qty:'300字总结'},
+    {id:'w6d7', day:'周日', text:'弹性日', tag:'stat', qty:'--'},
+  ]},
+  7: { title:'⏳ 容错缓冲周', type:'buffer', tasks:[
+    {id:'w7d1', day:'周一-六', text:'回顾前6周内容/补漏/休息', tag:'stat', qty:'按需'},
+    {id:'w7d2', day:'每日', text:'SQL刷题保持手感', tag:'sql', qty:'每日3题'},
+    {id:'w7d3', day:'每日', text:'阅读行业报告', tag:'stat', qty:'1篇'},
+    {id:'w7d4', day:'周日', text:'检查最低技术要求是否达标', tag:'stat', qty:'自我评估'},
+  ]},
+  8: { title:'项目实战：选题+数据获取', type:'project', tasks:[
+    {id:'w8d1', day:'', text:'确定分析问题（具体/可量化/有价值）', tag:'project', qty:'项目提案'},
+    {id:'w8d2', day:'', text:'数据采集（Kaggle/天池/公开API）', tag:'project', qty:'原始数据集'},
+    {id:'w8d3', day:'', text:'数据初步探索+文档记录', tag:'project', qty:'数据字典'},
+    {id:'w8d4', day:'每日', text:'SQL刷题保持手感', tag:'sql', qty:'每日2题'},
+    {id:'w8d5', day:'周日', text:'弹性日', tag:'stat', qty:'--'},
+  ]},
+  9: { title:'项目实战：SQL清洗+探索', type:'project', tasks:[
+    {id:'w9d1', day:'', text:'数据清洗（缺失值/异常值/标准化）', tag:'project', qty:'清洗后数据集'},
+    {id:'w9d2', day:'', text:'探索性分析（至少10个中间图表）', tag:'project', qty:'EDA图表集'},
+    {id:'w9d3', day:'', text:'统计检验验证关键假设', tag:'stat', qty:'假设检验报告'},
+    {id:'w9d4', day:'每日', text:'SQL刷题保持手感', tag:'sql', qty:'每日2题'},
+    {id:'w9d5', day:'周日', text:'弹性日', tag:'stat', qty:'--'},
+  ]},
+  10: { title:'项目实战：Tableau可视化', type:'project', tasks:[
+    {id:'w10d1', day:'', text:'设计3-5个仪表板页面', tag:'tableau', qty:'仪表板框架'},
+    {id:'w10d2', day:'', text:'每个页面回答一个子问题', tag:'tableau', qty:'交互完成'},
+    {id:'w10d3', day:'', text:'确保交互和故事线流畅', tag:'tableau', qty:'Public链接'},
+    {id:'w10d4', day:'每日', text:'SQL刷题+行业报告', tag:'sql', qty:'--'},
+    {id:'w10d5', day:'周日', text:'弹性日', tag:'stat', qty:'--'},
+  ]},
+  11: { title:'项目实战：分析报告+打磨', type:'project', tasks:[
+    {id:'w11d1', day:'', text:'撰写2000字+分析报告', tag:'project', qty:'报告PDF'},
+    {id:'w11d2', day:'', text:'项目GitHub README编写', tag:'git', qty:'README'},
+    {id:'w11d3', day:'', text:'模拟面试演练项目介绍(5min)', tag:'stat', qty:'演讲稿'},
+    {id:'w11d4', day:'每日', text:'SQL面试刷题', tag:'sql', qty:'每日5题'},
+    {id:'w11d5', day:'周日', text:'弹性日', tag:'stat', qty:'--'},
+  ]},
+  12: { title:'求职冲刺（上）', type:'job', tasks:[
+    {id:'w12d1', day:'', text:'简历打磨：JD关键词定制+量化成果', tag:'stat', qty:'简历V2'},
+    {id:'w12d2', day:'', text:'作品集整理：Tableau+GitHub+报告', tag:'project', qty:'3个作品'},
+    {id:'w12d3', day:'', text:'SQL面试Hard题突击+口头解释练习', tag:'sql', qty:'LC Hard x10'},
+    {id:'w12d4', day:'', text:'指标题准备：DAU下降/功能衡量框架', tag:'stat', qty:'10个场景'},
+    {id:'w12d5', day:'', text:'模拟面试+投递50+', tag:'stat', qty:'2次模拟'},
+    {id:'w12d6', day:'周日', text:'弹性日', tag:'stat', qty:'--'},
+  ]},
+  13: { title:'求职冲刺（下）', type:'job', tasks:[
+    {id:'w13d1', day:'', text:'面试复盘+回答优化', tag:'stat', qty:'复盘笔记'},
+    {id:'w13d2', day:'', text:'人脉建立：社群+LinkedIn', tag:'stat', qty:'10联系人'},
+    {id:'w13d3', day:'', text:'软技能：5分钟演讲练习+录音', tag:'stat', qty:'2次'},
+    {id:'w13d4', day:'', text:'继续投递+面试', tag:'stat', qty:'每周50+'},
+    {id:'w13d5', day:'周日', text:'弹性日', tag:'stat', qty:'--'},
+  ]},
+  14: { title:'⏳ 容错缓冲周', type:'buffer', tasks:[
+    {id:'w14d1', day:'', text:'已拿Offer→庆祝+入职准备', tag:'stat', qty:'--'},
+    {id:'w14d2', day:'', text:'还在面试→集中面试+复盘', tag:'stat', qty:'--'},
+    {id:'w14d3', day:'', text:'0面试→启动Plan B', tag:'stat', qty:'--'},
+  ]},
+};
+
+// ============================================================
+// ACHIEVEMENT DEFINITIONS
+// ============================================================
+const ACHIEVEMENTS = [
+  // 坚持类
+  { key:'first_complete', icon:'🌱', name:'初露锋芒', desc:'首次完成每日学习计划', cat:'persist' },
+  { key:'streak_7', icon:'🔥', name:'七日之火', desc:'连续打卡7天', cat:'persist' },
+  { key:'streak_30', icon:'⚡', name:'月度战士', desc:'连续打卡30天', cat:'persist' },
+  { key:'streak_100', icon:'💎', name:'百日筑基', desc:'连续打卡100天', cat:'persist' },
+  { key:'turtle_20', icon:'🐢', name:'乌龟精神', desc:'启动低保档20次', cat:'persist' },
+  { key:'phoenix', icon:'🦅', name:'浴火重生', desc:'断签后重新连续打卡7天', cat:'persist' },
+  // 技能类
+  { key:'sql_50', icon:'🗡️', name:'SQL利刃', desc:'刷完50道LeetCode SQL题', cat:'skill' },
+  { key:'tableau_5', icon:'📊', name:'图表大师', desc:'完成5个Tableau仪表板', cat:'skill' },
+  { key:'pandas_all', icon:'🐍', name:'蛇语者', desc:'完成Pandas全部核心操作', cat:'skill' },
+  { key:'stat_10', icon:'🧮', name:'统计之眼', desc:'完成10次假设检验分析', cat:'skill' },
+  { key:'notes_30', icon:'📝', name:'笔记达人', desc:'累计写30篇学习笔记', cat:'skill' },
+  { key:'first_project', icon:'🔍', name:'洞察先驱', desc:'完成第一个端到端分析项目', cat:'skill' },
+  // 番茄类
+  { key:'pomo_10', icon:'🍅', name:'番茄学徒', desc:'累计完成10个番茄钟', cat:'pomo' },
+  { key:'pomo_50', icon:'🍅🍅', name:'番茄高手', desc:'累计完成50个番茄钟', cat:'pomo' },
+  { key:'pomo_100', icon:'🍅🍅🍅', name:'番茄大师', desc:'累计完成100个番茄钟', cat:'pomo' },
+  { key:'pomo_day8', icon:'🏭', name:'番茄工厂', desc:'单日完成8个番茄钟', cat:'pomo' },
+  { key:'pomo_night', icon:'🌙', name:'深夜番茄', desc:'22:00后完成番茄钟', cat:'pomo' },
+  { key:'pomo_morning', icon:'🌅', name:'晨型番茄', desc:'7:00前完成番茄钟', cat:'pomo' },
+  // 隐藏彩蛋
+  { key:'perfect_week', icon:'🎯', name:'完美一周', desc:'一周7天全部达到全速档', cat:'hidden' },
+  { key:'time_lord', icon:'🌀', name:'时间领主', desc:'使用降级系统后成功追回进度', cat:'hidden' },
+  { key:'fullstack', icon:'🌈', name:'全栈学习者', desc:'四个模块（SQL/Tableau/Python/统计）全部解锁', cat:'hidden' },
+  { key:'data_detective', icon:'⭐', name:'数据侦探', desc:'在项目中发现了反直觉的洞察', cat:'hidden' },
+];
+
+// DAILY CHALLENGES
+const DAILY_CHALLENGES = [
+  '今天用SQL查询3个不同的表',
+  '在Tableau中尝试一种你没用过的图表类型',
+  '把今天学的一个概念用费曼法写出来',
+  '读一篇行业分析报告并写100字总结',
+  '用Excel做一个数据透视表',
+  '写一个Python函数处理列表数据',
+  '在GitHub上提交今天的学习笔记',
+  '对一组数据做描述统计分析',
+  '找一个真实数据集提出3个分析问题',
+  '用计算字段创建一个新的Tableau指标',
+];
+
+// ============================================================
+// HELPER FUNCTIONS
+// ============================================================
+function today() { return new Date().toISOString().split('T')[0]; }
+function now() { return new Date(); }
+function formatDate(d) { return new Date(d).toLocaleDateString('zh-CN',{month:'short',day:'numeric'}); }
+function daysBetween(d1, d2) { return Math.floor((new Date(d2)-new Date(d1))/(86400000)); }
+
+function getLevelInfo(xp) {
+  const levels = [0,200,500,1000,1800,3000,4500,6500,9000,12000,16000,21000,27000,34000,42000,52000,64000,78000,94000,112000,132000,156000,184000,216000,252000,292000,336000,384000,440000,500000,570000,650000,740000,840000,960000,1100000,1260000,1440000,1660000,1920000,2240000,2640000,3120000,3680000,4320000,5040000,5840000,6720000,7680000,8720000,10000000];
+  let lvl = 1;
+  for (let i=1; i<levels.length; i++) { if (xp >= levels[i]) lvl = i+1; else break; }
+  const cur = levels[lvl-1]||0, nxt = levels[lvl]||99999999;
+  return { level:lvl, cur, nxt, pct: Math.min(100, Math.floor((xp-cur)/(nxt-cur)*100)), title:getTitle(lvl) };
+}
+
+function getTitle(lvl) {
+  if (lvl>=50) return '首席数据官';
+  if (lvl>=40) return '数据科学家';
+  if (lvl>=30) return '业务顾问';
+  if (lvl>=25) return '洞察发现者';
+  if (lvl>=20) return '可视化工匠';
+  if (lvl>=15) return '查询猎人';
+  if (lvl>=10) return '表格法师';
+  if (lvl>=5) return 'SQL学徒';
+  return '数据小白';
+}
+
+function getLevelColor(lvl) {
+  if (lvl>=50) return 'var(--lvl50)';
+  if (lvl>=40) return 'var(--lvl40)';
+  if (lvl>=30) return 'var(--lvl30)';
+  if (lvl>=20) return 'var(--lvl20)';
+  if (lvl>=10) return 'var(--lvl10)';
+  return 'var(--lvl1)';
+}
+
+function tagClass(tag) {
+  const map = {sql:'tag-sql',tableau:'tag-tableau',python:'tag-python',stat:'tag-stat',git:'tag-git',project:'tag-project'};
+  return map[tag]||'tag-sql';
+}
+
+// ============================================================
+// UI HELPERS
+// ============================================================
+function toast(title, body='', duration=3000) {
+  const container = document.getElementById('toastContainer');
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.innerHTML = `<div class="toast-title">${title}</div>${body?`<div class="toast-body">${body}</div>`:''}`;
+  container.appendChild(el);
+  setTimeout(() => { el.style.opacity='0'; el.style.transition='opacity 0.3s'; setTimeout(()=>el.remove(),300); }, duration);
+}
+
+function showModal(title, subtitle, buttons=[]) {
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  const btnHTML = buttons.map((b,i) =>
+    `<button class="btn ${b.cls||'btn-primary'}" style="margin:4px" onclick="(${b.action.toString()})(this)">${b.text}</button>`
+  ).join('');
+  overlay.innerHTML = `<div class="modal"><div class="modal-title">${title}</div><div class="modal-subtitle">${subtitle}</div><div>${btnHTML}</div></div>`;
+  overlay.addEventListener('click', e => { if (e.target===overlay) overlay.remove(); });
+  document.body.appendChild(overlay);
+  return overlay;
+}
+
+function showLevelUp(lvl, title) {
+  const el = document.createElement('div');
+  el.className = 'level-up';
+  el.innerHTML = `<div class="level-up-content"><div style="font-size:20px;color:var(--text2)">🎉 晋升！</div><div class="level-up-title">Lv.${lvl}</div><div style="font-size:28px;font-weight:700;color:var(--gold)">${title}</div></div>`;
+  document.body.appendChild(el);
+  spawnParticles();
+  setTimeout(() => el.remove(), 2200);
+}
+
+// Simple particle effect on level up
+function spawnParticles() {
+  const canvas = document.getElementById('particles');
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  const particles = [];
+  for (let i=0; i<60; i++) {
+    particles.push({
+      x: canvas.width/2, y: canvas.height/2,
+      vx: (Math.random()-0.5)*12, vy: (Math.random()-0.5)*12,
+      life: 1, decay: 0.008+Math.random()*0.02,
+      size: 2+Math.random()*6,
+      color: ['#22d3ee','#f59e0b','#a855f7','#10b981','#ec4899'][Math.floor(Math.random()*5)],
+    });
+  }
+  function animate() {
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    let alive = false;
+    for (const p of particles) {
+      if (p.life<=0) continue;
+      alive = true;
+      p.x += p.vx; p.y += p.vy; p.vy += 0.1; p.life -= p.decay;
+      ctx.globalAlpha = p.life;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x,p.y,p.size,0,Math.PI*2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    if (alive) requestAnimationFrame(animate);
+  }
+  animate();
+}
+
+// ============================================================
+// CHECK ACHIEVEMENTS
+// ============================================================
+function checkAchievements() {
+  const d = DATA;
+  let newAch = [];
+
+  // first_complete
+  if (!d.achievements['first_complete'] && Object.values(d.tasks).some(t=>t.done)) {
+    d.achievements['first_complete'] = {unlocked:true, unlockedAt:today()};
+    newAch.push('first_complete');
+  }
+
+  // streak achievements
+  if (d.streak >= 7 && !d.achievements['streak_7']) {
+    d.achievements['streak_7'] = {unlocked:true, unlockedAt:today()}; newAch.push('streak_7');
+  }
+  if (d.streak >= 30 && !d.achievements['streak_30']) {
+    d.achievements['streak_30'] = {unlocked:true, unlockedAt:today()}; newAch.push('streak_30');
+  }
+  if (d.streak >= 100 && !d.achievements['streak_100']) {
+    d.achievements['streak_100'] = {unlocked:true, unlockedAt:today()}; newAch.push('streak_100');
+  }
+
+  // pomo achievements
+  if (d.totalPomodoros >= 10 && !d.achievements['pomo_10']) {
+    d.achievements['pomo_10'] = {unlocked:true, unlockedAt:today()}; newAch.push('pomo_10');
+  }
+  if (d.totalPomodoros >= 50 && !d.achievements['pomo_50']) {
+    d.achievements['pomo_50'] = {unlocked:true, unlockedAt:today()}; newAch.push('pomo_50');
+  }
+  if (d.totalPomodoros >= 100 && !d.achievements['pomo_100']) {
+    d.achievements['pomo_100'] = {unlocked:true, unlockedAt:today()}; newAch.push('pomo_100');
+  }
+
+  // journal achievements
+  if (d.journal.length >= 30 && !d.achievements['notes_30']) {
+    d.achievements['notes_30'] = {unlocked:true, unlockedAt:today()}; newAch.push('notes_30');
+  }
+
+  // turtle - minimum mode 20 times
+  const minCount = Object.values(d.dailyLog).filter(l=>l.mode==='minimum').length;
+  if (minCount >= 20 && !d.achievements['turtle_20']) {
+    d.achievements['turtle_20'] = {unlocked:true, unlockedAt:today()}; newAch.push('turtle_20');
+  }
+
+  // check if we had a broken streak and recovered
+  if (d.streak >= 7 && !d.achievements['phoenix']) {
+    // Check if there was a gap before this streak
+    const dates = Object.keys(d.dailyLog).sort();
+    for (let i=1; i<dates.length; i++) {
+      if (daysBetween(dates[i-1], dates[i]) > 2) {
+        d.achievements['phoenix'] = {unlocked:true, unlockedAt:today()};
+        newAch.push('phoenix');
+        break;
+      }
+    }
+  }
+
+  // first_project - check if week 11 tasks are done
+  const w11Done = STUDY_PLAN[11]?.tasks.every(t => d.tasks[t.id]?.done);
+  if (w11Done && !d.achievements['first_project']) {
+    d.achievements['first_project'] = {unlocked:true, unlockedAt:today()}; newAch.push('first_project');
+  }
+
+  // pomo_day8 - check today's pomos
+  const todayLog = d.dailyLog[today()];
+  if (todayLog && todayLog.pomos >= 8 && !d.achievements['pomo_day8']) {
+    d.achievements['pomo_day8'] = {unlocked:true, unlockedAt:today()}; newAch.push('pomo_day8');
+  }
+
+  // perfect_week
+  const nowDate = new Date(); const weekAgo = new Date(nowDate);
+  weekAgo.setDate(weekAgo.getDate()-7);
+  let perfect=true, hasData=false;
+  for (let d2=new Date(weekAgo); d2<=nowDate; d2.setDate(d2.getDate()+1)) {
+    const ds = d2.toISOString().split('T')[0];
+    if (d.dailyLog[ds]) { hasData=true; if (d.dailyLog[ds].mode!=='full') perfect=false; }
+    else perfect=false;
+  }
+  if (perfect && hasData && !d.achievements['perfect_week']) {
+    d.achievements['perfect_week'] = {unlocked:true, unlockedAt:today()}; newAch.push('perfect_week');
+  }
+
+  if (newAch.length) {
+    saveData(d);
+    for (const key of newAch) {
+      const ach = ACHIEVEMENTS.find(a=>a.key===key);
+      if (ach) toast('🏆 成就解锁！', `${ach.icon} ${ach.name} — ${ach.desc}`, 4000);
+    }
+    renderCurrentPage();
+  }
+}
+
+// ============================================================
+// XP & LEVELING
+// ============================================================
+function addXP(amount, reason='') {
+  const oldLevel = getLevelInfo(DATA.xp).level;
+  DATA.xp += amount;
+  const newInfo = getLevelInfo(DATA.xp);
+  saveData(DATA);
+  if (newInfo.level > oldLevel) {
+    showLevelUp(newInfo.level, newInfo.title);
+  }
+  toast(`+${amount} XP`, reason, 2000);
+  renderCurrentPage();
+  checkAchievements();
+}
+
+// ============================================================
+// STREAK MANAGEMENT
+// ============================================================
+function updateStreak() {
+  const todayDate = today();
+  if (DATA.lastStudyDate === todayDate) return;
+  const yesterday = new Date(); yesterday.setDate(yesterday.getDate()-1);
+  const yesterdayStr = yesterday.toISOString().split('T')[0];
+  if (DATA.lastStudyDate === yesterdayStr) {
+    DATA.streak += 1;
+    if (DATA.streak % 7 === 0) addXP(200, `连续打卡${DATA.streak}天奖励`);
+  } else if (DATA.lastStudyDate && DATA.lastStudyDate !== todayDate) {
+    DATA.streak = 1; // Reset
+    toast('⚠️ 连续打卡已中断', '别灰心，今天重新开始！', 3000);
+  } else {
+    DATA.streak = 1;
+  }
+  DATA.lastStudyDate = todayDate;
+  saveData(DATA);
+  checkAchievements();
+}
+
+function dailyCheckin() {
+  updateStreak();
+  const todayDate = today();
+  if (!DATA.dailyLog[todayDate]) {
+    DATA.dailyLog[todayDate] = {mode:DATA.currentMode, pomos:0, tasksDone:0, hours:0};
+  }
+  DATA.dailyLog[todayDate].mode = DATA.currentMode;
+  saveData(DATA);
+}
+
+// ============================================================
+// PAGE RENDERERS
+// ============================================================
+let currentPage = 'dashboard';
+
+function renderPage(page) {
+  currentPage = page;
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.querySelector(`[data-page="${page}"]`)?.classList.add('active');
+  renderCurrentPage();
+}
+
+function renderCurrentPage() {
+  DATA = loadDataSync();
+  const main = document.getElementById('mainContent');
+  switch(currentPage) {
+    case 'dashboard': main.innerHTML = renderDashboard(); break;
+    case 'tasks': main.innerHTML = renderTasks(); break;
+    case 'pomodoro': main.innerHTML = renderPomodoro(); break;
+    case 'journal': main.innerHTML = renderJournal(); break;
+    case 'progress': main.innerHTML = renderProgress(); setTimeout(initCharts,200); break;
+    case 'achievements': main.innerHTML = renderAchievements(); break;
+    case 'conflict': main.innerHTML = renderConflict(); break;
+  }
+  updatePendingBadge();
+}
+
+function updatePendingBadge() {
+  let pending = 0;
+  for (const week of Object.keys(STUDY_PLAN)) {
+    for (const task of STUDY_PLAN[week].tasks) {
+      if (!DATA.tasks[task.id]?.done) pending++;
+    }
+  }
+  const badge = document.getElementById('pendingBadge');
+  if (badge) { badge.textContent = pending; badge.style.display = pending>0?'':'none'; }
+}
+
+// ============================================================
+// DASHBOARD PAGE
+// ============================================================
+// ============================================================
+// HTML BUILDERS (avoid nested template literal parse issues)
+// ============================================================
+function buildModeButtons(currentMode) {
+  var modes = ['full','maintain','minimum'];
+  var emoji = {full:'🔥',maintain:'⚡',minimum:'💡'};
+  var labels = {full:'全速档',maintain:'维持档',minimum:'低保档'};
+  var html = '';
+  for (var i=0; i<modes.length; i++) {
+    var m = modes[i];
+    var cls = currentMode===m ? 'btn-primary' : 'btn-outline';
+    html += '<button class="btn btn-sm '+cls+'" onclick="switchMode(\''+m+'\')">'+emoji[m]+' '+labels[m]+'</button>';
+  }
+  return html;
+}
+
+function buildWeekSelectOptions(currentWeek) {
+  var weeks = Object.keys(STUDY_PLAN);
+  var html = '';
+  for (var i=0; i<weeks.length; i++) {
+    var w = weeks[i];
+    var sel = currentWeek==parseInt(w) ? ' selected' : '';
+    html += '<option value="'+w+'"'+sel+'>第'+w+'周：'+STUDY_PLAN[w].title+'</option>';
+  }
+  return html;
+}
+
+function buildJournalTags(tags) {
+  if (!tags || !tags.length) return '';
+  var html = '';
+  for (var i=0; i<tags.length; i++) {
+    html += '<span class="journal-tag">'+tags[i]+'</span>';
+  }
+  return html;
+}
+
+function buildJournalEntryHTML(j) {
+  return '<div class="journal-entry"><div class="journal-date">📅 '+j.date+'</div><div class="journal-content">'+j.content.replace(/\n/g,'<br>')+'</div><div class="journal-tags">'+buildJournalTags(j.tags||[])+'</div></div>';
+}
+
+function buildJournalTagCheckboxes() {
+  var tags = ['SQL','Tableau','Python','统计学','Git','项目','面试','行业报告','复盘'];
+  var html = '';
+  for (var i=0; i<tags.length; i++) {
+    html += '<label style="font-size:12px;cursor:pointer"><input type="checkbox" class="jtag" value="'+tags[i]+'"> '+tags[i]+'</label>';
+  }
+  return html;
+}
+
+function buildConflictPresets() {
+  var presets = [
+    ['临时加班3天','启动维持档，只做SQL刷题+复习','弹性日集中补Tableau练习'],
+    ['感冒生病2天','完全休息，启动低保档看视频','康复后弹性日集中补实操'],
+    ['朋友聚会/家庭事务','提前1天预学','当天只做低保档，不内疚'],
+    ['连续出差1周','手机端刷SQL题+看行业报告','回来后用容错周集中追回'],
+    ['心情低落不想学','最小行动法：打开电脑写一行SQL','惯性会带你继续'],
+    ['严重落后2周+','触发Plan C：压缩非核心模块','确保SQL+Tableau+项目三大核心'],
+  ];
+  var html = '';
+  for (var i=0; i<presets.length; i++) {
+    html += '<div style="padding:8px 0;border-bottom:1px solid var(--bg3);font-size:13px"><b>'+presets[i][0]+'</b> → <span style="color:var(--accent)">'+presets[i][1]+'</span> | <span style="color:var(--text2)">'+presets[i][2]+'</span></div>';
+  }
+  return html;
+}
+
+function renderDashboard() {
+  const d = DATA;
+  const lvl = getLevelInfo(d.xp);
+  const todayDate = today();
+  const todayLog = d.dailyLog[todayDate] || {mode:'full', pomos:0, tasksDone:0, hours:0};
+  const modeEmoji = {full:'🔥', maintain:'⚡', minimum:'💡'};
+  const modeLabel = {full:'全速档', maintain:'维持档', minimum:'低保档'};
+
+  // Calculate today's tasks
+  let todayTasksTotal = 0, todayTasksDone = 0;
+  const weekTasks = STUDY_PLAN[d.currentWeek]?.tasks || [];
+  for (const t of weekTasks) {
+    if (t.day.includes('弹性日') && new Date().getDay()!==0) continue;
+    todayTasksTotal++;
+    if (d.tasks[t.id]?.done) todayTasksDone++;
+  }
+
+  // Streak flame color
+  let flameColor = '#f59e0b', flameSize = '28px';
+  if (d.streak >= 30) { flameColor = '#ec4899'; flameSize = '40px'; }
+  else if (d.streak >= 14) { flameColor = '#a855f7'; flameSize = '36px'; }
+  else if (d.streak >= 7) { flameColor = '#22d3ee'; flameSize = '34px'; }
+  else if (d.streak >= 3) { flameColor = '#f97316'; flameSize = '30px'; }
+
+  // Heat value for background saturation
+  const heatVal = Math.min(1, (todayLog.pomos || 0) / 8);
+  const bgSaturate = heatVal > 0 ? `saturate(${0.3 + heatVal * 0.7})` : 'saturate(0.3)';
+
+  // Random daily challenge
+  const challengeIdx = Math.floor(Math.random() * DAILY_CHALLENGES.length);
+
+  let html = `
+    <div class="topbar">
+      <div class="streak-flame">
+        <span class="fire" style="color:${flameColor}; font-size:${flameSize}">🔥</span>
+        <span>连续打卡 <span style="color:${flameColor}">${d.streak}</span> 天</span>
+        ${d.streak < 2 ? '<span style="font-size:13px;color:var(--text2)">今天还没打卡？快去完成任务吧！</span>' : ''}
+      </div>
+      <div class="level-badge">
+        <div class="level-avatar" style="background:${getLevelColor(lvl.level)}">Lv${lvl.level}</div>
+        <div>
+          <div style="font-weight:600;font-size:14px">${lvl.title}</div>
+          <div style="display:flex;align-items:center;gap:6px;margin-top:4px">
+            <div class="xp-bar-wrap"><div class="xp-bar-fill" style="width:${lvl.pct}%"></div></div>
+            <span style="font-size:11px;color:var(--text2)">${d.xp-lvl.cur}/${lvl.nxt-lvl.cur}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Current mode indicator -->
+    <div class="card" style="background:linear-gradient(135deg, ${heatVal>0?'rgba(34,211,238,0.1)':'rgba(148,163,184,0.05)'}, var(--bg2)); margin-bottom:16px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+        <div>
+          <span style="font-size:14px;font-weight:600">今日模式：${modeEmoji[d.currentMode]} ${modeLabel[d.currentMode]}</span>
+          ${d.currentMode==='minimum' ? '<span style="font-size:12px;color:var(--text2);margin-left:8px">就算慢，也在前进 🐢</span>' : ''}
+        </div>
+        <div style="display:flex;gap:8px;">${buildModeButtons(d.currentMode)}</div>
+      </div>
+    </div>
+
+    <!-- Minimum action button -->
+    <button class="big-action-btn" onclick="startQuickPomo()" style="margin-bottom:20px">
+      ⏱️ 只学25分钟 — 点击直接开始番茄钟
+    </button>
+
+    <!-- Stats -->
+    <div class="card-grid">
+      <div class="stat-card">
+        <div class="stat-value">${todayTasksDone}/${todayTasksTotal}</div>
+        <div class="stat-label">今日任务完成</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">${todayLog.pomos||0} 🍅</div>
+        <div class="stat-label">今日番茄数</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">${d.totalPomodoros}</div>
+        <div class="stat-label">累计番茄总数</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">${d.journal.length}</div>
+        <div class="stat-label">学习笔记篇数</div>
+      </div>
+    </div>
+
+    <!-- Quick Info -->
+    <div class="card-grid">
+      <div class="card">
+        <div class="card-header">📅 当前进度</div>
+        <div style="font-size:14px;line-height:2">
+          <div>📍 第 <b>${d.currentWeek}</b> 周：${STUDY_PLAN[d.currentWeek]?.title||'--'}</div>
+          <div>🏷️ 类型：${STUDY_PLAN[d.currentWeek]?.type==='buffer'?'⏳ 缓冲周':STUDY_PLAN[d.currentWeek]?.type==='project'?'🚀 项目期':STUDY_PLAN[d.currentWeek]?.type==='job'?'💼 求职期':'📚 学习期'}</div>
+          <div>📝 累计笔记：${d.journal.length} 篇</div>
+          <div>🏆 已解锁成就：${Object.values(d.achievements).filter(a=>a.unlocked).length} / ${ACHIEVEMENTS.length}</div>
+          <div>📊 学习总时长：约 ${d.totalHours.toFixed(1)} 小时</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">🎲 每日挑战</div>
+        <div style="font-size:15px;padding:12px;background:var(--bg);border-radius:8px;margin-bottom:8px">
+          ${DAILY_CHALLENGES[challengeIdx]}
+        </div>
+        <button class="btn btn-gold btn-sm" onclick="addXP(30,'每日挑战完成'); toast('🎲','挑战完成！+30 XP')">完成挑战 (+30 XP)</button>
+        <button class="btn btn-outline btn-sm" style="margin-left:8px" onclick="renderCurrentPage()">换一个 🔄</button>
+      </div>
+    </div>
+
+    <!-- Weekly Boss Challenge -->
+    <div class="card">
+      <div class="card-header">👑 每周Boss挑战</div>
+      <div style="font-size:14px;padding:12px;background:linear-gradient(135deg,rgba(245,158,11,0.1),rgba(168,85,247,0.1));border-radius:8px;margin-bottom:8px;border:1px solid var(--gold)">
+        <b>用本周学到的所有技能分析一个CSV数据集</b><br>
+        <span style="font-size:12px;color:var(--text2)">要求：数据清洗 → 统计描述 → 可视化 → 一句话洞察</span>
+      </div>
+      <button class="btn btn-gold" onclick="addXP(300,'Boss挑战完成！'); toast('👑 Boss击败！','+300 XP',3000)">🏆 Boss挑战完成 (+300 XP)</button>
+    </div>
+
+    <!-- Last 7 days heatmap -->
+    <div class="card">
+      <div class="card-header">📊 最近7天学习热度</div>
+      <div class="heatmap" id="dashHeatmap"></div>
+    </div>
+  `;
+
+  setTimeout(() => {
+    const hm = document.getElementById('dashHeatmap');
+    if (!hm) return;
+    hm.innerHTML = '';
+    for (let i=6; i>=0; i--) {
+      const d2 = new Date(); d2.setDate(d2.getDate()-i);
+      const ds = d2.toISOString().split('T')[0];
+      const log = d.dailyLog[ds];
+      let cls = '';
+      if (log) {
+        const p = log.pomos||0;
+        if (p>=8) cls='l4'; else if (p>=5) cls='l3'; else if (p>=3) cls='l2'; else cls='l1';
+      }
+      const cell = document.createElement('div');
+      cell.className = `heatmap-cell ${cls}`;
+      cell.title = `${ds}: ${log?log.pomos||0:0} 番茄`;
+      hm.appendChild(cell);
+    }
+  }, 100);
+
+  return html;
+}
+
+// ============================================================
+// TASKS PAGE
+// ============================================================
+function renderTasks() {
+  let html = `<div class="card-header" style="font-size:18px">📋 任务管理</div>
+    <div style="margin-bottom:16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <span style="color:var(--text2)">当前周：</span>
+      <select onchange="DATA.currentWeek=parseInt(this.value);saveData(DATA);renderCurrentPage()" style="background:var(--bg);color:var(--text);border:1px solid var(--bg3);padding:8px 12px;border-radius:8px;font-size:14px">
+        ${buildWeekSelectOptions(DATA.currentWeek)}
+      </select>
+    </div>`;
+
+  for (const [weekNum, weekData] of Object.entries(STUDY_PLAN)) {
+    const totalTasks = weekData.tasks.length;
+    const doneTasks = weekData.tasks.filter(t=>DATA.tasks[t.id]?.done).length;
+    const isBuffer = weekData.type==='buffer';
+    const pct = totalTasks>0?Math.round(doneTasks/totalTasks*100):0;
+    const isCurrentWeek = parseInt(weekNum)===DATA.currentWeek;
+
+    html += `<div class="week-group">
+      <div class="week-header" onclick="this.nextElementSibling.style.display=this.nextElementSibling.style.display==='none'?'block':'none'" style="${isBuffer?'border:2px dashed var(--gold)':''}${isCurrentWeek?'border-left:4px solid var(--accent)':''}">
+        <span>${isBuffer?'⏳':'📅'}</span>
+        <span>第${weekNum}周：${weekData.title}</span>
+        <span style="font-size:11px;color:var(--text3)">${weekData.type==='buffer'?'缓冲':weekData.type==='project'?'项目':weekData.type==='job'?'求职':'学习'}</span>
+        <span class="week-progress">${doneTasks}/${totalTasks} (${pct}%)</span>
+        <div style="width:60px;height:4px;background:var(--bg3);border-radius:2px"><div style="width:${pct}%;height:100%;background:${pct>=80?'var(--green)':pct>=40?'var(--gold)':'var(--bg3)'};border-radius:2px"></div></div>
+      </div>
+      <div class="task-list" style="display:${Math.abs(parseInt(weekNum)-DATA.currentWeek)<2?'block':'none'}">`;
+
+    for (const task of weekData.tasks) {
+      const isDone = DATA.tasks[task.id]?.done;
+      html += `<div class="task-item ${isDone?'done':''}" onclick="toggleTask('${task.id}')">
+        <div class="task-checkbox"></div>
+        <span class="task-text">${task.day ? '<b>['+task.day+']</b> ':''}${task.text}</span>
+        <span class="task-tag ${tagClass(task.tag)}">${task.tag.toUpperCase()}</span>
+        <span style="font-size:10px;color:var(--text3)">${task.qty}</span>
+        ${isDone?`<span style="font-size:11px;color:var(--green)">✓ ${formatDate(DATA.tasks[task.id].doneAt)}</span>`:''}
+      </div>`;
+    }
+
+    html += `</div></div>`;
+  }
+
+  return html;
+}
+
+function toggleTask(taskId) {
+  if (DATA.tasks[taskId]?.done) {
+    delete DATA.tasks[taskId];
+  } else {
+    DATA.tasks[taskId] = {done:true, doneAt:today()};
+    if (!DATA.dailyLog[today()]) DATA.dailyLog[today()]={mode:DATA.currentMode,pomos:0,tasksDone:0,hours:0};
+    DATA.dailyLog[today()].tasksDone = (DATA.dailyLog[today()].tasksDone||0)+1;
+    dailyCheckin();
+    addXP(15, '完成任务');
+  }
+  saveData(DATA);
+  renderCurrentPage();
+  checkAchievements();
+}
+
+// ============================================================
+// POMODORO PAGE
+// ============================================================
+let pomoInterval = null, pomoSeconds = 0, pomoRunning = false, pomoIsBreak = false;
+
+function renderPomodoro() {
+  const d = DATA;
+  const todayLog = d.dailyLog[today()] || {pomos:0};
+  const mins = Math.floor(pomoSeconds/60), secs = pomoSeconds%60;
+  const timeStr = `${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}`;
+
+  let html = `
+    <div class="card pomo-container">
+      <div class="card-header">🍅 番茄钟计时器</div>
+      <div class="pomo-timer ${pomoRunning?(pomoIsBreak?'break':'running'):''}" id="pomoTimerDisplay">${pomoRunning?timeStr:'25:00'}</div>
+      <div class="pomo-status">${pomoRunning?(pomoIsBreak?'☕ 休息时间':'🔴 专注中...'):'准备开始新的番茄钟'}</div>
+      <div class="pomo-controls">
+        <button class="btn btn-primary" onclick="startPomodoro()" id="pomoStartBtn">▶ 开始</button>
+        <button class="btn btn-outline" onclick="pausePomodoro()">⏸️ 暂停</button>
+        <button class="btn btn-outline" onclick="resetPomodoro()">🔄 重置</button>
+        <button class="btn btn-sm btn-outline" onclick="skipBreak()">⏭ 跳过休息</button>
+      </div>
+      <div style="margin-top:16px;color:var(--text2);font-size:13px">
+        <label><input type="checkbox" id="pomoNotify" checked> 浏览器通知</label>
+        <span style="margin-left:16px">今日番茄：${todayLog.pomos||0} 🍅</span>
+        <span style="margin-left:16px">累计：${d.totalPomodoros} 🍅</span>
+      </div>
+      <div class="pomo-count" id="pomoDots"></div>
+    </div>
+
+    <div class="card" style="text-align:center">
+      <div class="card-header">🎵 白噪音（可选）</div>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+        <button class="btn btn-sm btn-outline" onclick="playSound('rain')">🌧️ 雨声</button>
+        <button class="btn btn-sm btn-outline" onclick="playSound('cafe')">☕ 咖啡馆</button>
+        <button class="btn btn-sm btn-outline" onclick="playSound('fire')">🔥 壁炉</button>
+        <button class="btn btn-sm btn-outline" onclick="playSound('ocean')">🌊 海浪</button>
+        <button class="btn btn-sm btn-outline" onclick="stopSound()">🔇 停止</button>
+      </div>
+    </div>
+  `;
+
+  setTimeout(() => {
+    const dots = document.getElementById('pomoDots');
+    if (dots) {
+      dots.innerHTML = '';
+      for (let i=0; i<8; i++) {
+        const dot = document.createElement('div');
+        dot.className = `pomo-dot ${i<(todayLog.pomos||0)?'done':''}`;
+        dots.appendChild(dot);
+      }
+    }
+  }, 100);
+
+  return html;
+}
+
+function startPomodoro() {
+  if (pomoRunning) return;
+  pomoRunning = true;
+  pomoIsBreak = false;
+  if (pomoSeconds === 0) pomoSeconds = 25*60;
+  pomoInterval = setInterval(pomoTick, 1000);
+  updatePomoDisplay();
+  dailyCheckin();
+}
+
+function pausePomodoro() {
+  pomoRunning = false;
+  clearInterval(pomoInterval);
+  updatePomoDisplay();
+}
+
+function resetPomodoro() {
+  pausePomodoro();
+  pomoSeconds = 0;
+  pomoIsBreak = false;
+  updatePomoDisplay();
+}
+
+function skipBreak() {
+  if (pomoIsBreak) {
+    pomoIsBreak = false;
+    pomoSeconds = 25*60;
+    updatePomoDisplay();
+  }
+}
+
+function pomoTick() {
+  if (pomoSeconds > 0) {
+    pomoSeconds--;
+  } else {
+    // Timer finished
+    if (!pomoIsBreak) {
+      // Focus session done
+      pomoIsBreak = true;
+      pomoSeconds = 5*60;
+      DATA.totalPomodoros += 1;
+      if (!DATA.dailyLog[today()]) DATA.dailyLog[today()]={mode:DATA.currentMode,pomos:0,tasksDone:0,hours:0};
+      DATA.dailyLog[today()].pomos = (DATA.dailyLog[today()].pomos||0)+1;
+      DATA.totalHours += 0.42; // 25min
+      saveData(DATA);
+      addXP(50, '完成1个番茄钟');
+      if (document.getElementById('pomoNotify')?.checked) {
+        if (Notification.permission==='granted') new Notification('🍅 番茄钟完成！',{body:'休息5分钟吧',icon:'🍅'});
+        else if (Notification.permission!=='denied') Notification.requestPermission();
+      }
+      toast('🍅 番茄钟完成！', '休息5分钟~', 3000);
+    } else {
+      // Break done
+      pomoIsBreak = false;
+      pomoSeconds = 25*60;
+      toast('☕ 休息结束', '开始新的番茄钟吧！', 2000);
+    }
+  }
+  updatePomoDisplay();
+}
+
+function updatePomoDisplay() {
+  const el = document.getElementById('pomoTimerDisplay');
+  if (!el) return;
+  const mins = Math.floor(pomoSeconds/60), secs = pomoSeconds%60;
+  el.textContent = `${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}`;
+  el.className = `pomo-timer ${pomoRunning?(pomoIsBreak?'break':'running'):''}`;
+}
+
+function startQuickPomo() {
+  renderPage('pomodoro');
+  setTimeout(() => {
+    pomoSeconds = 25*60;
+    startPomodoro();
+  }, 300);
+}
+
+// Fake sound placeholders
+function playSound(type) { toast('🎵', `正在播放${type}白噪音（浏览器限制，实际使用需替换为音频链接）`, 2000); }
+function stopSound() { toast('🔇', '已停止', 1500); }
+
+// ============================================================
+// JOURNAL PAGE
+// ============================================================
+function renderJournal() {
+  let html = `
+    <div class="card">
+      <div class="card-header">📝 学习日志</div>
+      <textarea id="journalInput" placeholder="今天学了什么？有什么收获？遇到了什么困难？..."></textarea>
+      <div style="margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <span style="font-size:13px;color:var(--text2)">标签：</span>
+        ${buildJournalTagCheckboxes()}
+      </div>
+      <div style="margin-top:12px;display:flex;gap:8px">
+        <button class="btn btn-primary" onclick="saveJournal()">💾 保存笔记 (+30 XP)</button>
+        <button class="btn btn-outline" onclick="exportJournal()">📥 导出笔记</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">📚 历史笔记 (${DATA.journal.length}篇)</div>
+      <div id="journalList"></div>
+    </div>
+  `;
+
+  setTimeout(() => {
+    const list = document.getElementById('journalList');
+    if (!list) return;
+    list.innerHTML = DATA.journal.slice().reverse().slice(0, 20).map(buildJournalEntryHTML).join('') || '<div style="color:var(--text3);text-align:center;padding:20px">还没有笔记，开始写第一篇吧！</div>';
+  }, 100);
+
+  return html;
+}
+
+function saveJournal() {
+  const input = document.getElementById('journalInput');
+  const content = input?.value.trim();
+  if (!content) { toast('⚠️', '请先写点内容吧'); return; }
+  const tags = [...document.querySelectorAll('.jtag:checked')].map(c=>c.value);
+  DATA.journal.push({date:today(), content, tags});
+  if (!DATA.dailyLog[today()]) DATA.dailyLog[today()]={mode:DATA.currentMode,pomos:0,tasksDone:0,hours:0};
+  saveData(DATA);
+  dailyCheckin();
+  addXP(30, '写学习笔记');
+  toast('✅', '笔记已保存！+30 XP');
+  renderCurrentPage();
+}
+
+function exportJournal() {
+  let csv = '日期,内容,标签\n';
+  for (const j of DATA.journal) {
+    csv += `${j.date},"${j.content.replace(/"/g,'""')}","${(j.tags||[]).join(';')}"\n`;
+  }
+  const blob = new Blob(['﻿'+csv], {type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download='学习笔记.csv'; a.click();
+}
+
+// ============================================================
+// PROGRESS PAGE
+// ============================================================
+function renderProgress() {
+  let html = `
+    <div class="card">
+      <div class="card-header">📈 学习进度总览</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+        <div><canvas id="weeklyHoursChart"></canvas></div>
+        <div><canvas id="radarChart"></canvas></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">🗺️ 14周路线图</div>
+      <div id="roadmap"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">🔥 学习热力图（最近3个月）</div>
+      <div class="heatmap" id="fullHeatmap"></div>
+      <div style="font-size:11px;color:var(--text3);margin-top:8px">颜色越深 = 当天学习强度越高</div>
+    </div>
+  `;
+
+  setTimeout(() => {
+    // Roadmap
+    const rm = document.getElementById('roadmap');
+    if (rm) {
+      rm.innerHTML = Object.entries(STUDY_PLAN).map(([w,wd])=>{
+        const total = wd.tasks.length;
+        const done = wd.tasks.filter(t=>DATA.tasks[t.id]?.done).length;
+        const pct = total>0?Math.round(done/total*100):0;
+        const isBuffer = wd.type==='buffer';
+        const isCurrent = parseInt(w)===DATA.currentWeek;
+        return `<div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--bg3)">
+          <span style="font-weight:600;min-width:50px;${isCurrent?'color:var(--accent)':''}">第${w}周</span>
+          <span style="flex:1;font-size:13px">${isBuffer?'⏳ ':''}${wd.title}</span>
+          <div style="width:100px;height:8px;background:var(--bg3);border-radius:4px"><div style="width:${pct}%;height:100%;background:${pct>=80?'var(--green)':pct>=40?'var(--gold)':'var(--bg3)'};border-radius:4px;transition:width 0.5s"></div></div>
+          <span style="font-size:12px;min-width:40px;text-align:right">${pct}%</span>
+        </div>`;
+      }).join('');
+    }
+
+    // Full heatmap
+    const fh = document.getElementById('fullHeatmap');
+    if (fh) {
+      fh.innerHTML = '';
+      for (let i=89; i>=0; i--) {
+        const d2 = new Date(); d2.setDate(d2.getDate()-i);
+        const ds = d2.toISOString().split('T')[0];
+        const log = DATA.dailyLog[ds];
+        let cls = '';
+        if (log) {
+          const p = log.pomos||0;
+          if (p>=8) cls='l4'; else if (p>=5) cls='l3'; else if (p>=3) cls='l2'; else cls='l1';
+        }
+        const cell = document.createElement('div');
+        cell.className = `heatmap-cell ${cls}`;
+        cell.title = `${ds}: ${log?log.pomos||0:0} 番茄`;
+        fh.appendChild(cell);
+      }
+    }
+  }, 200);
+
+  return html;
+}
+
+function initCharts() {
+  // Weekly hours chart
+  const ctx1 = document.getElementById('weeklyHoursChart');
+  if (ctx1 && !ctx1._initialized) {
+    ctx1._initialized = true;
+    const labels = [], data = [];
+    for (let i=5; i>=0; i--) {
+      const d2 = new Date(); d2.setDate(d2.getDate()-(i*7));
+      labels.push(formatDate(d2));
+      let total=0;
+      for (let j=0;j<7;j++) {
+        const d3 = new Date(d2); d3.setDate(d3.getDate()+j);
+        const ds = d3.toISOString().split('T')[0];
+        total += (DATA.dailyLog[ds]?.pomos||0)*0.42;
+      }
+      data.push(Math.round(total*10)/10);
+    }
+    new Chart(ctx1, {
+      type:'bar',
+      data:{labels, datasets:[{label:'学习时长(小时)',data,backgroundColor:'#22d3ee',borderRadius:8}]},
+      options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,grid:{color:'#334155'},ticks:{color:'#94a3b8'}},x:{grid:{display:false},ticks:{color:'#94a3b8'}}}}
+    });
+  }
+
+  // Radar chart
+  const ctx2 = document.getElementById('radarChart');
+  if (ctx2 && !ctx2._initialized) {
+    ctx2._initialized = true;
+    const skills = ['SQL','Excel','Tableau','Python','统计学','业务分析'];
+    const values = [65,50,45,25,35,30]; // Base values, would be dynamic
+    new Chart(ctx2, {
+      type:'radar',
+      data:{labels:skills, datasets:[{label:'当前技能',data:values,backgroundColor:'rgba(34,211,238,0.2)',borderColor:'#22d3ee',pointBackgroundColor:'#22d3ee'}]},
+      options:{responsive:true,scales:{r:{grid:{color:'#334155'},pointLabels:{color:'#94a3b8'},ticks:{display:false}}}}
+    });
+  }
+}
+
+// ============================================================
+// ACHIEVEMENTS PAGE
+// ============================================================
+function renderAchievements() {
+  const unlocked = Object.values(DATA.achievements).filter(a=>a.unlocked).length;
+  let html = `
+    <div class="card">
+      <div class="card-header">🏆 成就徽章 (${unlocked}/${ACHIEVEMENTS.length})</div>
+      <div style="display:flex;gap:8px;margin-bottom:16px">
+        <button class="btn btn-sm btn-primary" onclick="filterAch('all')">全部</button>
+        <button class="btn btn-sm btn-outline" onclick="filterAch('persist')">🛡️ 坚持</button>
+        <button class="btn btn-sm btn-outline" onclick="filterAch('skill')">📚 技能</button>
+        <button class="btn btn-sm btn-outline" onclick="filterAch('pomo')">🍅 番茄</button>
+        <button class="btn btn-sm btn-outline" onclick="filterAch('hidden')">🎁 隐藏</button>
+      </div>
+      <div class="achieve-grid" id="achieveGrid"></div>
+    </div>
+
+    <!-- Weekly self-comparison -->
+    <div class="card">
+      <div class="card-header">⚔️ "过去的我"对决</div>
+      <div id="vsMyself"></div>
+    </div>
+  `;
+
+  setTimeout(() => {
+    renderAchieveGrid('all');
+    // VS myself
+    const vs = document.getElementById('vsMyself');
+    if (vs) {
+      const now2 = new Date(); const weekAgo2 = new Date(now2); weekAgo2.setDate(weekAgo2.getDate()-7);
+      let thisWeek=0, lastWeek=0;
+      for (let d2=new Date(weekAgo2); d2<=now2; d2.setDate(d2.getDate()+1)) {
+        const ds = d2.toISOString().split('T')[0];
+        const p = DATA.dailyLog[ds]?.pomos||0;
+        if (new Date(ds) >= new Date(now2.getTime()-7*86400000)) thisWeek += p;
+        else lastWeek += p;
+      }
+      const won = thisWeek > lastWeek;
+      vs.innerHTML = `
+        <div style="display:flex;justify-content:space-around;align-items:center;padding:16px">
+          <div style="text-align:center">
+            <div style="font-size:13px;color:var(--text2)">上周的我</div>
+            <div style="font-size:28px;font-weight:700">${lastWeek} 🍅</div>
+          </div>
+          <div style="font-size:32px">⚔️</div>
+          <div style="text-align:center">
+            <div style="font-size:13px;color:var(--text2)">本周的我</div>
+            <div style="font-size:28px;font-weight:700;color:${won?'var(--green)':'var(--red)'}">${thisWeek} 🍅</div>
+          </div>
+        </div>
+        <div style="text-align:center;font-size:14px;font-weight:600;color:${won?'var(--green)':'var(--text2)'}">
+          ${won?'🎉 超越了上周的自己！':'💪 继续加油，超越上周的自己！'}
+        </div>
+        ${won?'<div style="text-align:center;margin-top:8px"><button class="btn btn-gold btn-sm" onclick="addXP(100,\'突破自我\')">领取奖励 +100 XP</button></div>':''}
+      `;
+    }
+  }, 100);
+
+  return html;
+}
+
+function renderAchieveGrid(filter) {
+  const grid = document.getElementById('achieveGrid');
+  if (!grid) return;
+  const filtered = filter==='all'?ACHIEVEMENTS:ACHIEVEMENTS.filter(a=>a.cat===filter);
+  grid.innerHTML = filtered.map(a=>{
+    const isUnlocked = DATA.achievements[a.key]?.unlocked;
+    return `<div class="achieve-card ${isUnlocked?'unlocked':'locked'}">
+      <div class="achieve-icon">${a.icon}</div>
+      <div class="achieve-name">${a.name}</div>
+      <div style="font-size:10px;color:var(--text3)">${a.desc}</div>
+      ${isUnlocked?`<div class="achieve-date">解锁于 ${formatDate(DATA.achievements[a.key].unlockedAt)}</div>`:'<div style="font-size:10px;color:var(--text3)">🔒 未解锁</div>'}
+    </div>`;
+  }).join('');
+}
+
+function filterAch(cat) { renderAchieveGrid(cat); }
+
+// ============================================================
+// CONFLICT PAGE (Time Conflict Management)
+// ============================================================
+function renderConflict() {
+  const d = DATA;
+  const todayDate = today();
+  const lastStudy = d.lastStudyDate;
+  const daysSinceLastStudy = lastStudy ? daysBetween(lastStudy, todayDate) : 999;
+
+  // Check if today is Sunday (elastic day)
+  const isSunday = new Date().getDay() === 0;
+  // Check if current week is buffer week (7 or 14)
+  const isBufferWeek = d.currentWeek === 7 || d.currentWeek === 14;
+
+  let alertHTML = '';
+  if (daysSinceLastStudy >= 5) {
+    alertHTML = `<div class="alert alert-danger">🔴 红色预警：已连续${daysSinceLastStudy}天未学习！计划面临断裂风险。<br>
+      建议：启动Plan C — 压缩非核心模块（Excel只保留透视表，Git只保留commit/push），确保SQL+Tableau+项目三大核心不受损。</div>`;
+  } else if (daysSinceLastStudy >= 3) {
+    alertHTML = `<div class="alert alert-warn">🟠 橙色预警：已连续${daysSinceLastStudy}天未打卡。系统已建议降级为低保档。<br>
+      <button class="btn btn-sm btn-outline" onclick="switchMode('minimum');renderCurrentPage()" style="margin-top:8px">💡 切换为低保档</button></div>`;
+  } else if (daysSinceLastStudy >= 2) {
+    alertHTML = `<div class="alert alert-warn">🟡 黄色预警：已连续${daysSinceLastStudy}天未打卡。是否遇到困难？建议启动维持档。<br>
+      <button class="btn btn-sm btn-outline" onclick="switchMode('maintain');renderCurrentPage()" style="margin-top:8px">⚡ 切换为维持档</button></div>`;
+  }
+
+  let html = `
+    <div class="card">
+      <div class="card-header">🛡️ 时间冲突应对中心</div>
+      ${alertHTML}
+      ${isSunday?`<div class="alert alert-info">📅 今天是周日 — 弹性日！不排新任务，用于补漏或休息。</div>`:''}
+      ${isBufferWeek?`<div class="alert alert-info">⏳ 第${d.currentWeek}周是容错缓冲周！不排新知识，只做回顾+补漏。<br>
+        ${d.currentWeek===7?'前6周都完成了？→ 奖励休息！':'面试准备好了吗？→ 集中突击！'}</div>`:''}
+    </div>
+
+    <!-- Mode switch -->
+    <div class="card">
+      <div class="card-header">⚙️ 今日学习模式</div>
+      <div class="mode-switch">
+        <button class="mode-btn ${d.currentMode==='full'?'active':''}" onclick="switchMode('full')">
+          <span class="mode-icon">🔥</span><span class="mode-label">全速档</span>
+          <span class="mode-desc">4-6小时 / 正常日</span>
+        </button>
+        <button class="mode-btn ${d.currentMode==='maintain'?'active':''}" onclick="switchMode('maintain')">
+          <span class="mode-icon">⚡</span><span class="mode-label">维持档</span>
+          <span class="mode-desc">1-2小时 / 加班有约</span>
+        </button>
+        <button class="mode-btn ${d.currentMode==='minimum'?'active':''}" onclick="switchMode('minimum')">
+          <span class="mode-icon">💡</span><span class="mode-label">低保档</span>
+          <span class="mode-desc">25分钟 / 生病出差</span>
+        </button>
+      </div>
+      <div style="font-size:13px;color:var(--text2)">
+        ${d.currentMode==='full'?'✅ 正常执行所有计划任务' : d.currentMode==='maintain'?'⚡ 只做核心：刷SQL 3题 + 复习笔记' : '💡 1个番茄钟：浏览行业报告或复习昨日内容'}
+      </div>
+    </div>
+
+    <!-- Catch-up calculator -->
+    <div class="card">
+      <div class="card-header">🧮 进度追赶计算器</div>
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
+        <span>已落后</span>
+        <input type="number" id="behindDays" value="0" min="0" max="30" style="width:60px;background:var(--bg);color:var(--text);border:1px solid var(--bg3);padding:8px;border-radius:8px;text-align:center;font-size:16px">
+        <span>天，距离下一个缓冲周还有</span>
+        <input type="number" id="daysUntilBuffer" value="7" min="1" max="42" style="width:60px;background:var(--bg);color:var(--text);border:1px solid var(--bg3);padding:8px;border-radius:8px;text-align:center;font-size:16px">
+        <span>天</span>
+        <button class="btn btn-primary btn-sm" onclick="calculateCatchUp()">计算</button>
+      </div>
+      <div id="catchupResult"></div>
+    </div>
+
+    <!-- Conflict tagging -->
+    <div class="card">
+      <div class="card-header">🏷️ 标记今天的特殊情况</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+        ${['overtime','sick','travel','social'].map(t=>{
+          const labels = {overtime:'🔧 加班',sick:'🤒 生病',travel:'✈️ 出差',social:'🎉 聚会'};
+          const isTagged = d.weekConflictTags[todayDate]===t;
+          return `<button class="btn btn-sm ${isTagged?'btn-primary':'btn-outline'}" onclick="tagConflict('${t}')">${labels[t]}</button>`;
+        }).join('')}
+        <button class="btn btn-sm btn-outline" onclick="tagConflict('')">清除标记</button>
+      </div>
+      <div style="font-size:12px;color:var(--text2)">标记后系统会自动调整后续计划建议</div>
+    </div>
+
+    <!-- Common conflict presets -->
+    <div class="card">
+      <div class="card-header">📋 常见冲突场景快速应对</div>
+      ${buildConflictPresets()}
+    </div>
+  `;
+
+  return html;
+}
+
+function switchMode(mode) {
+  DATA.currentMode = mode;
+  const todayDate = today();
+  if (!DATA.dailyLog[todayDate]) DATA.dailyLog[todayDate]={mode,pomos:0,tasksDone:0,hours:0};
+  DATA.dailyLog[todayDate].mode = mode;
+  saveData(DATA);
+  dailyCheckin();
+  toast('⚙️', `已切换为${mode==='full'?'🔥 全速档':mode==='maintain'?'⚡ 维持档':'💡 低保档'}`, 2000);
+  renderCurrentPage();
+}
+
+function tagConflict(tag) {
+  const todayDate = today();
+  if (tag) DATA.weekConflictTags[todayDate] = tag;
+  else delete DATA.weekConflictTags[todayDate];
+  saveData(DATA);
+  renderCurrentPage();
+}
+
+function calculateCatchUp() {
+  const behind = parseInt(document.getElementById('behindDays')?.value)||0;
+  const until = parseInt(document.getElementById('daysUntilBuffer')?.value)||7;
+  const result = document.getElementById('catchupResult');
+  if (!result) return;
+  if (behind <= 0) { result.innerHTML = '<div class="catchup-result">✅ 没有落后，继续保持！</div>'; return; }
+  const hoursPerDay = (behind * 4) / until;
+  const pomosPerDay = Math.ceil(hoursPerDay / 0.42);
+  result.innerHTML = `<div class="catchup-result">
+    📊 你落后了 <b>${behind}</b> 天的学习量（约${behind*4}小时）<br>
+    ⏰ 在接下来的 <b>${until}</b> 天内，每天需要额外学习 <b>${hoursPerDay.toFixed(1)}</b> 小时<br>
+    🍅 相当于每天多完成 <b>${pomosPerDay}</b> 个番茄钟<br>
+    ${hoursPerDay > 3 ? '⚠️ <span style="color:var(--red)">压力较大，建议启动Plan C压缩非核心模块</span>' : '💪 可行！合理安排时间即可追回'}
+  </div>`;
+}
+
+// ============================================================
+// THEME TOGGLE
+// ============================================================
+function toggleTheme() {
+  DATA.theme = DATA.theme==='dark'?'light':'dark';
+  saveData(DATA);
+  applyTheme();
+}
+
+function applyTheme() {
+  if (DATA.theme==='light') document.body.classList.add('light');
+  else document.body.classList.remove('light');
+}
+
+// ============================================================
+// DATA EXPORT / IMPORT
+// ============================================================
+function exportData() {
+  const blob = new Blob([JSON.stringify(DATA,null,2)],{type:'application/json'});
+  const a = document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='learning-tracker-backup.json'; a.click();
+  toast('📥', '数据已导出');
+}
+
+function importData() {
+  const input = document.createElement('input'); input.type='file'; input.accept='.json';
+  input.onchange = e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try {
+        const imported = JSON.parse(ev.target.result);
+        DATA = {...DEFAULT_DATA, ...imported};
+        saveData(DATA);
+        toast('✅', '数据已导入，页面即将刷新');
+        setTimeout(()=>{renderCurrentPage();},500);
+      } catch(ex) { toast('❌', '文件格式错误'); }
+    };
+    reader.readAsText(file);
+  };
+  input.click();
+}
+
+function resetData() {
+  showModal('⚠️ 确认重置', '所有学习数据将被清除，此操作不可恢复！', [
+    {text:'取消',cls:'btn-outline',action:(el)=>{el.closest('.modal-overlay').remove();}},
+    {text:'确认重置',cls:'btn-danger',action:(el)=>{
+      DATA = {...DEFAULT_DATA};
+      saveData(DATA);
+      el.closest('.modal-overlay').remove();
+      toast('🔄', '数据已重置');
+      renderCurrentPage();
+    }},
+  ]);
+}
+
+// ============================================================
+// ICE WARNING
+// ============================================================
+function updateIceWarning() {
+  const existing = document.querySelector('.ice-warning');
+  if (DATA.streak === 0 && !DATA.lastStudyDate) {
+    if (!existing) {
+      const ice = document.createElement('div');
+      ice.className = 'ice-warning';
+      ice.textContent = '❄️❄️❄️';
+      ice.title = '火焰已经熄灭...回来学习吧！';
+      document.body.appendChild(ice);
+    }
+  } else if (daysBetween(DATA.lastStudyDate||today(), today()) >= 2) {
+    if (!existing) {
+      const ice = document.createElement('div');
+      ice.className = 'ice-warning';
+      ice.textContent = '❄️❄️';
+      document.body.appendChild(ice);
+    }
+  } else {
+    if (existing) existing.remove();
+  }
+}
+
+// ============================================================
+// INITIALIZATION
+// ============================================================
+function init() {
+  applyTheme();
+  renderPage('dashboard');
+  updateIceWarning();
+
+  // Check API connection in background (non-blocking)
+  checkApiConnection();
+
+  // Setup nav click handlers
+  document.querySelectorAll('.nav-item').forEach(item => {
+    item.addEventListener('click', () => {
+      const page = item.dataset.page;
+      if (page) renderPage(page);
+    });
+  });
+
+  // Check for missed days on load
+  const lastStudy = DATA.lastStudyDate;
+  if (lastStudy) {
+    const missed = daysBetween(lastStudy, today());
+    if (missed >= 2) {
+      setTimeout(() => {
+        toast(`⚠️ 已${missed}天未学习`, '回来吧！就算只学25分钟也好 💪', 5000);
+      }, 1000);
+    }
+  }
+
+  // Buffer week reminder
+  if (DATA.currentWeek === 7 || DATA.currentWeek === 14) {
+    setTimeout(() => {
+      toast('⏳ 容错缓冲周', `第${DATA.currentWeek}周是缓冲周，不排新知识，做回顾+补漏~`, 5000);
+    }, 2000);
+  }
+
+  // Sunday reminder
+  if (new Date().getDay() === 0) {
+    setTimeout(() => {
+      toast('📅 弹性日', '今天是周日，回顾本周+补漏或休息~', 4000);
+    }, 1500);
+  }
+
+  console.log('📊 数据分析师学习监督系统已就绪');
+  console.log(`   等级：Lv${getLevelInfo(DATA.xp).level} ${getLevelInfo(DATA.xp).title}`);
+  console.log(`   连续打卡：${DATA.streak}天 | 总番茄：${DATA.totalPomodoros} | 笔记：${DATA.journal.length}篇`);
+}
+
+// Export/Import/Reset buttons added to dashboard via a small card
+const origRenderDashboard = renderDashboard;
+renderDashboard = function() {
+  let html = origRenderDashboard();
+  html += `
+    <div class="card" style="text-align:center">
+      <div class="card-header">💾 数据管理</div>
+      <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+        <button class="btn btn-outline btn-sm" onclick="exportData()">📥 导出JSON</button>
+        <button class="btn btn-outline btn-sm" onclick="importData()">📤 导入JSON</button>
+        <button class="btn ${apiAvailable?'btn-primary':'btn-outline'} btn-sm" onclick="forceSync()">☁️ 同步到MySQL</button>
+        <button class="btn btn-outline btn-sm" onclick="resetData()">🔄 重置数据</button>
+      </div>
+      <div style="font-size:11px;color:var(--text3);margin-top:8px">
+        ${apiAvailable ? '🟢 MySQL 实时同步中' : '🟡 离线模式（数据在浏览器缓存）— 请运行 <code>python server.py</code> 启动后端'}
+      </div>
+    </div>
+  `;
+  return html;
+};
+
+// Start the app
+init();
+
+// Auto-save on page unload
+window.addEventListener('beforeunload', () => saveData(DATA));
+
+// Update ice warning periodically
+setInterval(updateIceWarning, 60000);
+</script>
+</body>
+</html>

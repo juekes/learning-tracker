@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.py[cod]
+*.log
+
+# Temp files
+_check.js
+~$*.docx
+.DS_Store
+
+# IDE
+.vscode/
+.idea/
+
+# MySQL data (local only)
+mysql-data/
