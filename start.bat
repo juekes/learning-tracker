@@ -8,20 +8,27 @@ echo ============================================
 
 :: 1. 检查 MySQL 是否已运行
 echo [1/3] 检查 MySQL...
-netstat -ano 2>nul | findstr ":3306.*LISTENING" >nul
+netstat -ano 2>nul | findstr ":3307.*LISTENING" >nul
 if %errorlevel% neq 0 (
-    echo   MySQL 未运行，正在启动...
-    start "MySQL" /MIN mysqld --console
-    :: 等待 MySQL 启动
-    timeout /t 6 /nobreak >nul
-    echo   MySQL 已启动
+    echo   MySQL未运行或端口不是3307，正在检查服务...
+    sc query MySQL80 2>nul | findstr "RUNNING" >nul
+    if %errorlevel% neq 0 (
+        echo   正在启动MySQL服务...
+        net start MySQL80
+        timeout /t 6 /nobreak >nul
+    ) else (
+        echo   MySQL服务已在运行但端口不符，请检查my.ini中的port配置
+    )
 ) else (
-    echo   MySQL 已在运行
+    echo   MySQL 已在运行 (端口3307)
 )
 
-:: 2. 启动 Flask 后端
+:: 2. 设置环境变量并启动 Flask 后端
 echo [2/3] 启动 API 服务器...
 cd /d "E:\learning-tracker"
+:: 设置MySQL连接参数
+set MYSQL_PORT=3307
+set MYSQL_PASSWORD=111111
 start "FlaskAPI" /MIN python server.py
 timeout /t 3 /nobreak >nul
 echo   API 服务器已启动
@@ -32,7 +39,7 @@ start "" "E:\learning-tracker\index.html"
 
 echo ============================================
 echo   启动完成！
-echo   MySQL  : localhost:3306
+echo   MySQL  : localhost:3307
 echo   API    : http://127.0.0.1:5000
 echo   前端   : 浏览器中已打开
 echo ============================================
